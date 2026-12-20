@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Resume Match Analyzer</title>
+  <style>
+    :root {
+      --bg: #0b1020;
+      --card: #121a33;
+      --text: #eef2ff;
+      --muted: #9aa7cc;
+      --accent: #6366f1;
+      --good: #22c55e;
+      --warn: #f59e0b;
+      --border: rgba(255, 255, 255, 0.12);
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+      background: radial-gradient(circle at top, #172246, var(--bg));
+      color: var(--text);
+      min-height: 100vh;
+      padding: 24px;
+    }
+    .container {
+      max-width: 980px;
+      margin: 0 auto;
+    }
+    h1 { margin: 0 0 6px; font-size: 2rem; }
+    p.sub { margin: 0 0 24px; color: var(--muted); }
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+      gap: 16px;
+    }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 18px;
+    }
+    label { display: block; font-weight: 600; margin-bottom: 8px; }
+    textarea {
+      width: 100%;
+      min-height: 220px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: #0b1020;
+      color: var(--text);
+      padding: 12px;
+      font-size: 0.95rem;
+      resize: vertical;
+    }
+    button {
+      margin-top: 16px;
+      background: var(--accent);
+      color: white;
+      border: none;
+      padding: 12px 22px;
+      border-radius: 10px;
+      font-size: 1rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    button:hover { filter: brightness(1.08); }
+    .score {
+      font-size: 2.5rem;
+      font-weight: 800;
+      margin: 8px 0;
+    }
+    .chips { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+    .chip {
+      padding: 5px 10px;
+      border-radius: 999px;
+      font-size: 0.85rem;
+      border: 1px solid var(--border);
+    }
+    .matched { background: rgba(34, 197, 94, 0.15); color: #86efac; }
+    .missing { background: rgba(245, 158, 11, 0.15); color: #fcd34d; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>🎯 Resume Match Analyzer</h1>
+    <p class="sub">Paste your resume and a job description to check keyword alignment.</p>
+
+    <div class="grid">
+      <div class="card">
+        <label for="resume">Resume Text</label>
+        <textarea id="resume" placeholder="Paste your resume here..."></textarea>
+      </div>
+      <div class="card">
+        <label for="jd">Job Description</label>
+        <textarea id="jd" placeholder="Paste the job description here..."></textarea>
+      </div>
+    </div>
+
+    <button id="analyzeBtn" type="button">Analyze Match</button>
+
+    <div class="card" id="resultCard" style="margin-top: 20px; display: none;">
+      <div>Match Score</div>
+      <div class="score" id="scoreText">0%</div>
+      <div><strong>Matched Keywords</strong></div>
+      <div class="chips" id="matchedChips"></div>
+      <div style="margin-top: 14px;"><strong>Missing Keywords (Consider Adding)</strong></div>
+      <div class="chips" id="missingChips"></div>
+    </div>
+  </div>
+
+  <script>
+    const STOP_WORDS = new Set([
+      "and","or","the","a","an","to","of","in","for","with","on","at","by","from",
+      "as","is","are","was","were","be","been","being","have","has","had","will",
+      "would","should","can","could","this","that","these","those","your","you",
+      "we","our","us","they","their","it","its","into","over","per","via","etc"
+    ]);
+
+    function extractKeywords(text) {
+      const tokens = text
+        .toLowerCase()
+        .replace(/[^a-z0-9+#.\s-]/g, " ")
+        .split(/\s+/)
+        .map(w => w.replace(/^[-.]+|[-.]+$/g, ""))
+        .filter(w => w.length >= 2 && !STOP_WORDS.has(w));
+      return [...new Set(tokens)];
+    }
+
+    document.getElementById("analyzeBtn").addEventListener("click", () => {
+      const resumeText = document.getElementById("resume").value;
+      const jdText = document.getElementById("jd").value;
+
+      const resumeSet = new Set(extractKeywords(resumeText));
+      const jdKeywords = extractKeywords(jdText);
+
+      if (jdKeywords.length === 0) {
+        alert("Please paste a job description first.");
+        return;
+      }
+
+      const matched = jdKeywords.filter(k => resumeSet.has(k));
+      const missing = jdKeywords.filter(k => !resumeSet.has(k));
+      const score = Math.round((matched.length / jdKeywords.length) * 100);
+
+      document.getElementById("resultCard").style.display = "block";
+      document.getElementById("scoreText").textContent = `${score}%`;
+
+      const renderChips = (elId, items, cls) => {
+        const el = document.getElementById(elId);
+        el.innerHTML = items.length
+          ? items.map(i => `<span class="chip ${cls}">${i}</span>`).join("")
+          : `<span class="chip">None</span>`;
+      };
+
+      renderChips("matchedChips", matched.slice(0, 40), "matched");
+      renderChips("missingChips", missing.slice(0, 40), "missing");
+    });
+  </script>
+</body>
+</html>
